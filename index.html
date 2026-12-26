@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyDraft — Competitive LoL Fearless Draft &amp; Macro Scouting</title>
+  <meta name="description" content="Competitive League of Legends Fearless Draft Simulator, Live Win-Probability Engine, and GRID-Ready Macro Scouting Platform built for Cloud9 x JetBrains Hackathon 2026." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR: Identity, Navigation (4 focused tabs), Global Series Controls -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M4 17L12 5L20 17H15.5L12 11.6L8.5 17H4Z" fill="#00AEEF"/>
+              <path d="M9.5 19H14.5L12 15.2L9.5 19Z" fill="#F2F4F8"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">SkyDraft</span>
+            <span class="brand-sub">LoL Fearless &amp; Macro</span>
+          </div>
+        </div>
+
+        <nav class="main-nav" aria-label="Primary coaching views">
+          <button class="nav-tab is-active" data-tab="draft" aria-current="page">
+            <span class="nav-idx">01</span> Draft Room
+          </button>
+          <button class="nav-tab" data-tab="scout">
+            <span class="nav-idx">02</span> Opponent Scout
+          </button>
+          <button class="nav-tab" data-tab="macro">
+            <span class="nav-idx">03</span> Macro Context
+          </button>
+          <button class="nav-tab" data-tab="grid">
+            <span class="nav-idx">04</span> GRID &amp; Export
+          </button>
+        </nav>
+
+        <div class="global-controls">
+          <label class="control-group">
+            <span class="sr-only">Opponent Team</span>
+            <select id="opponentSelect" class="select-input" aria-label="Select opponent team">
+              <option value="team_liquid">vs Team Liquid (TL)</option>
+              <option value="flyquest">vs FlyQuest (FLY)</option>
+              <option value="geng">vs Gen.G (GEN)</option>
+              <option value="t1">vs T1 (T1)</option>
+            </select>
+          </label>
+          <button id="sideToggleBtn" class="btn btn-subtle" title="Switch Cloud9 side between Blue and Red">
+            C9: <strong id="c9SideLabel">BLUE</strong>
+          </button>
+          <button id="presetG3Btn" class="btn btn-primary" title="Load a live Game 3 Fearless Draft crunch with 20 locked champions">
+            G3 Fearless Demo
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTEXT STRIP: Active Series Status + Bo5 Game Switcher + Fearless Counter -->
+    <section class="series-strip" aria-label="Series and Fearless Draft status">
+      <div class="series-strip-inner">
+        <div class="game-pills" id="gamePills" role="tablist" aria-label="Best of 5 Games"></div>
+        <div class="series-badges">
+          <span class="pill pill-amber" id="fearlessLockedBadge">0 Fearless Locked</span>
+          <span class="pill pill-neutral" id="patchBadge">Patch 26.4</span>
+          <button id="fearlessToggleBtn" class="pill pill-toggle is-on" aria-pressed="true">Fearless: ON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE (1 Active Tab = 1 Focused Coaching Question) -->
+    <main class="workspace">
+      <!-- VIEW 1: DRAFT ROOM -->
+      <section id="view-draft" class="view is-active" aria-label="Interactive Fearless Draft Room">
+        <!-- Live Win-Rate & Turn Telemetry Banner -->
+        <div class="telemetry-bar">
+          <div class="turn-status">
+            <span class="turn-badge" id="turnBadge">BB1</span>
+            <div class="turn-copy">
+              <div class="turn-title" id="turnTitle">Blue Side Ban 1</div>
+              <div class="turn-sub" id="turnSub">Ban Phase 1 · Select a champion or apply a recommendation</div>
+            </div>
+          </div>
+
+          <div class="winprob-block">
+            <div class="winprob-labels">
+              <span class="side-blue">BLUE <strong class="mono" id="blueWrVal">50.8%</strong></span>
+              <span class="delta-pill mono" id="wrDeltaPill">0.0%</span>
+              <span class="side-red"><strong class="mono" id="redWrVal">49.2%</strong> RED</span>
+            </div>
+            <div class="winprob-track" role="progressbar" aria-label="Blue side win probability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="51">
+              <div class="winprob-fill" id="blueWrBar" style="width: 50.8%"></div>
+            </div>
+            <div class="factor-chips" id="factorChips"></div>
+          </div>
+
+          <div class="draft-actions">
+            <button id="undoBtn" class="btn btn-subtle" title="Undo last pick or ban">Undo</button>
+            <button id="resetGameBtn" class="btn btn-subtle" title="Reset current game draft">Reset Game</button>
+          </div>
+        </div>
+
+        <!-- 3-Column Tactical Draft Grid -->
+        <div class="draft-grid">
+          <!-- BLUE SIDE PANEL -->
+          <div class="side-panel side-panel-blue">
+            <div class="panel-head">
+              <div>
+                <span class="kicker side-blue" id="blueTeamKicker">BLUE SIDE · CLOUD9</span>
+                <h2 class="panel-title">Picks &amp; Bans</h2>
+              </div>
+              <span class="mono muted" id="blueDmgBadge">0 AP · 0 AD</span>
+            </div>
+            <div class="bans-row" id="blueBansRow" aria-label="Blue side bans"></div>
+            <div class="picks-list" id="bluePicksList" aria-label="Blue side picks"></div>
+            <div class="comp-bars" id="blueCompBars"></div>
+          </div>
+
+          <!-- CENTER: CHAMPION POOL + LIVE COACH RECOMMENDATIONS -->
+          <div class="center-panel">
+            <!-- Live Counterfactual Recommendations -->
+            <div class="rec-card">
+              <div class="rec-head">
+                <div>
+                  <span class="kicker">COUNTERFACTUAL ENGINE</span>
+                  <h2 class="panel-title" id="recHeading">Top Live Recommendations</h2>
+                </div>
+                <span class="mono muted" id="recContextTag">Δ Win% Ranked</span>
+              </div>
+              <div class="rec-list" id="recList"></div>
+            </div>
+
+            <!-- Filterable Champion Pool -->
+            <div class="pool-card">
+              <div class="pool-toolbar">
+                <div class="role-filters" id="roleFilters" role="group" aria-label="Filter champions by role">
+                  <button class="role-btn is-active" data-role="ALL">ALL</button>
+                  <button class="role-btn" data-role="TOP">TOP</button>
+                  <button class="role-btn" data-role="JNG">JNG</button>
+                  <button class="role-btn" data-role="MID">MID</button>
+                  <button class="role-btn" data-role="BOT">BOT</button>
+                  <button class="role-btn" data-role="SUP">SUP</button>
+                </div>
+                <div class="search-wrap">
+                  <input id="champSearch" type="search" class="search-input" placeholder="Search champion ( / )..." aria-label="Search champion" />
+                </div>
+              </div>
+              <div class="champ-grid" id="champGrid" role="list"></div>
+            </div>
+          </div>
+
+          <!-- RED SIDE PANEL -->
+          <div class="side-panel side-panel-red">
+            <div class="panel-head">
+              <div>
+                <span class="kicker side-red" id="redTeamKicker">RED SIDE · OPPONENT</span>
+                <h2 class="panel-title">Picks &amp; Bans</h2>
+              </div>
+              <span class="mono muted" id="redDmgBadge">0 AP · 0 AD</span>
+            </div>
+            <div class="bans-row" id="redBansRow" aria-label="Red side bans"></div>
+            <div class="picks-list" id="redPicksList" aria-label="Red side picks"></div>
+            <div class="comp-bars" id="redCompBars"></div>
+          </div>
+        </div>
+
+        <!-- Fearless Lockout Strip -->
+        <div class="fearless-strip" id="fearlessStrip"></div>
+      </section>
+
+      <!-- VIEW 2: OPPONENT SCOUT -->
+      <section id="view-scout" class="view" aria-label="Opponent Tendencies and Fearless Scouting">
+        <div class="section-header">
+          <div>
+            <span class="kicker">PRE-MATCH INTELLIGENCE</span>
+            <h1 class="section-title" id="scoutTitle">Team Liquid Honda — Scouting Brief</h1>
+          </div>
+          <div class="kpi-row" id="scoutKpis"></div>
+        </div>
+
+        <div class="two-col-grid">
+          <!-- Repeating Pick/Ban Tendencies Table -->
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <span class="kicker">REPEATING PATTERNS</span>
+                <h2 class="panel-title">High-Frequency Pick &amp; Ban Tendencies</h2>
+              </div>
+              <span class="mono muted" id="scoutSampleMeta">28 games</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Champion</th>
+                    <th>Phase</th>
+                    <th class="num">Pick%</th>
+                    <th class="num">Win%</th>
+                    <th class="num">Fearless Δ</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tendenciesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Data-Backed "How to Win" Counter-Strategies -->
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <span class="kicker">ACTIONABLE COACHING CALLS</span>
+                <h2 class="panel-title">Data-Backed "How to Win" Brief</h2>
+              </div>
+              <span class="pill pill-blue" id="scoutGameBadge">Game 1</span>
+            </div>
+            <div class="insights-list" id="howToWinList"></div>
+          </div>
+        </div>
+
+        <!-- Fearless Game 1 vs Game 3-5 Shift Comparison -->
+        <div class="card mt-16">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">SERIES ADAPTATION</span>
+              <h2 class="panel-title">Fearless Draft Shift: Game 1 vs Game 3–5 Crunch</h2>
+            </div>
+            <span class="pill pill-amber" id="cliffRoleBadge">Cliff Role: JNG</span>
+          </div>
+          <div class="shift-grid" id="fearlessShiftGrid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MACRO CONTEXT -->
+      <section id="view-macro" class="view" aria-label="Supporting Macro Context">
+        <div class="section-header">
+          <div>
+            <span class="kicker">EARLY-GAME TELEMETRY (0–15 MIN)</span>
+            <h1 class="section-title" id="macroTitle">Supporting Macro Context</h1>
+          </div>
+          <span class="pill pill-neutral" id="macroIdentityBadge">Structured Front-to-Back</span>
+        </div>
+
+        <div class="macro-grid" id="macroMetricsGrid"></div>
+
+        <div class="card mt-16">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">DRAFT-TO-MACRO TRANSLATION</span>
+              <h2 class="panel-title">How Opponent Macro Dictates Draft Priority</h2>
+            </div>
+          </div>
+          <div class="macro-note" id="macroCoachingNote"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: GRID & EXPORT -->
+      <section id="view-grid" class="view" aria-label="GRID Esports Data Import and Match-Day Export">
+        <div class="section-header">
+          <div>
+            <span class="kicker">DATA PIPELINE &amp; MATCH-DAY HANDOFF</span>
+            <h1 class="section-title">GRID Series State Importer &amp; Brief Exporter</h1>
+          </div>
+          <div class="export-actions">
+            <button id="loadSampleGridBtn" class="btn btn-primary">Load Sample GRID Series</button>
+            <button id="copyBriefBtn" class="btn btn-subtle">Copy Markdown Brief</button>
+            <button id="downloadBriefBtn" class="btn btn-subtle">Download .md</button>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <span class="kicker">OFFICIAL GRID SCHEMA COMPATIBLE</span>
+                <h2 class="panel-title">Import GRID Series State JSON</h2>
+              </div>
+              <span class="mono muted">grid.series-state.v1</span>
+            </div>
+            <p class="body-muted">
+              Paste a GRID Series State / Central Data JSON export (or click <strong>Load Sample GRID Series</strong>) to hydrate opponent tendencies, macro metrics, and automatic Game 1–2 Fearless Draft lockouts in one click.
+            </p>
+            <textarea id="gridJsonInput" class="code-textarea mono" rows="11" spellcheck="false" aria-label="GRID JSON input"></textarea>
+            <div class="import-footer">
+              <button id="applyGridJsonBtn" class="btn btn-primary">Validate &amp; Ingest GRID Payload</button>
+              <span id="gridImportStatus" class="status-msg" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <span class="kicker">READY FOR COACHES</span>
+                <h2 class="panel-title">Live Match-Day Brief Preview</h2>
+              </div>
+              <span class="mono muted">Markdown</span>
+            </div>
+            <pre id="briefPreview" class="brief-pre mono"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
