@@ -1,0 +1,6 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="SkyDraft Unit Tests" type="NodeJSConfigurationType" path-to-js-file="tests/fearlessEngine.test.js" working-dir="$PROJECT_DIR$">
+    <node-parameters>--test</node-parameters>
+    <method v="2" />
+  </configuration>
+</component>
