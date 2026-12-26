@@ -1,0 +1,25 @@
+### GRID Central Data — Fetch Recent League of Legends Series (JetBrains HTTP Client)
+# Requires a GRID API key set in your JetBrains HTTP Client environment (http-client.private.env.json) as {{GRID_API_KEY}}
+POST https://api-op.grid.gg/central-data/graphql
+Content-Type: application/json
+x-api-key: {{GRID_API_KEY}}
+
+{
+  "query": "query RecentLoLSeries($titleId: ID!, $first: Int!) { allSeries(filter: { titleId: $titleId }, first: $first, orderBy: StartTimeScheduled, orderDirection: DESC) { edges { node { id startTimeScheduled tournament { name } teams { baseInfo { id name } } } } } }",
+  "variables": {
+    "titleId": "3",
+    "first": 10
+  }
+}
+
+### GRID Series State — Fetch Completed Games & Drafts for Fearless Lockout Sync
+POST https://api-op.grid.gg/live-data-feed/series-state/graphql
+Content-Type: application/json
+x-api-key: {{GRID_API_KEY}}
+
+{
+  "query": "query SeriesDraftState($seriesId: ID!) { seriesState(id: $seriesId) { id started finished games { sequenceNumber teams { id name side won players { character { name } } } draftActions { type drafter { id } draftable { name } } } } }",
+  "variables": {
+    "seriesId": "{{SERIES_ID}}"
+  }
+}
